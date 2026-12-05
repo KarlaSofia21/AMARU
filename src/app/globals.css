@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #0b0a09;
+  --ink-soft: #15130f;
+  --cream: #f3ead8;
+  --muted: #a89f8e;
+  --gold: #d79a2b;
+  --gold-soft: #e9b75a;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-cream: var(--cream);
+  --color-muted: var(--muted);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --font-display: var(--font-cormorant);
+  --font-sans: var(--font-josefin);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.eyebrow {
+  @apply font-sans text-xs uppercase tracking-[0.35em] text-gold;
+}
+
+.btn-gold {
+  @apply inline-flex items-center justify-center rounded-full bg-gold px-6 py-3 font-sans text-sm uppercase tracking-[0.2em] text-ink transition hover:bg-gold-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold;
+}
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center rounded-full border border-cream/30 px-6 py-3 font-sans text-sm uppercase tracking-[0.2em] text-cream transition hover:border-gold hover:text-gold;
+}
+
+/* Marcador de foto mientras no haya imágenes con permiso */
+.photo-placeholder {
+  background:
+    radial-gradient(circle at 30% 20%, rgb(215 154 43 / 0.25), transparent 55%),
+    radial-gradient(circle at 80% 90%, rgb(215 154 43 / 0.12), transparent 50%),
+    var(--ink-soft);
+}
