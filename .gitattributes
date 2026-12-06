@@ -1,0 +1,8 @@
+# Finales de línea LF en el repositorio y en la carpeta de trabajo,
+# también en Windows (evita los avisos "LF will be replaced by CRLF").
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.webp binary

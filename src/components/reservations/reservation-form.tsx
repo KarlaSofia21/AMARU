@@ -7,7 +7,7 @@ import { useSession } from "@/lib/auth-client";
 import { createReservationAction, getAvailabilityAction, type ReservationInput } from "@/lib/reservations/actions";
 import type { AvailabilityResult } from "@/lib/reservations/availability";
 import { OCCASION_LABEL } from "@/lib/reservations/labels";
-import { addDays, formatLongDate, restaurantNow } from "@/lib/reservations/time";
+import { addDays, formatLongDate, isIsoDate, restaurantNow } from "@/lib/reservations/time";
 import { formatTime } from "@/lib/hours";
 
 const subscribeNoop = () => () => {};
@@ -29,7 +29,8 @@ export function ReservationForm({ maxPartySize, maxDaysAhead, phone: restaurantP
   function loadSlots(nextDate: string, nextParty: number) {
     setTime(null);
     setError(null);
-    if (!nextDate) return setAvailability(null);
+    // Mientras se escribe el año, el campo manda fechas como "0002-12-21": no consultamos hasta que sea válida.
+    if (!nextDate || !isIsoDate(nextDate)) return setAvailability(null);
     startLoading(async () => setAvailability(await getAvailabilityAction(nextDate, nextParty)));
   }
 
@@ -122,7 +123,7 @@ export function ReservationForm({ maxPartySize, maxDaysAhead, phone: restaurantP
       {/* Paso 2: horario */}
       <fieldset aria-busy={loadingSlots}>
         <legend className="field-label">Horario</legend>
-        {!date ? (
+        {!date || !isIsoDate(date) ? (
           <p className="text-sm text-muted">Elige una fecha para ver los horarios.</p>
         ) : loadingSlots || !availability ? (
           <p className="text-sm text-muted">Buscando horarios…</p>
