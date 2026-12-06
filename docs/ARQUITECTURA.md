@@ -12,7 +12,8 @@
 | Base de datos | PostgreSQL en Neon | Serverless, rama de BD por entorno (dev / preview / prod). |
 | ORM | **Drizzle ORM** + drizzle-kit | Esquema en TypeScript, SQL transparente, sin binarios ni motor extra (mejor arranque en frío en Vercel que Prisma), driver HTTP nativo de Neon. |
 | Hosting | Vercel | Preview deployment automático por cada Pull Request. |
-| Reservas | Enlace a OpenTable | Amaru ya reserva por OpenTable; replicarlo no aporta y duplicaría disponibilidad. |
+| Reservas | Sistema propio (`/reservar`) | Disponibilidad calculada con horarios y capacidad guardados en la BD. |
+| Pruebas | Vitest | Pruebas unitarias del motor de disponibilidad (`npm test`). |
 
 ## 2. Estructura de carpetas
 
@@ -47,7 +48,7 @@ Regla: los componentes no importan `@/db`; piden datos a `@/lib/data`. Si no hay
 
 ```
 restaurant_info (1 fila)   nombre, tagline, descripción, dirección, teléfono,
-                           maps_url, reservation_url (OpenTable), instagram,
+                           maps_url, instagram,
                            price_range, reservation_policy
 menu_categories            slug, name, section(food|drinks), sort_order
   └─< menu_items           category_id FK, name, description, price_mxn (nullable),
@@ -61,7 +62,7 @@ Decisiones:
 - `price_mxn` en pesos enteros y opcional: no hay menú oficial publicado.
 - `closes_at` puede ser menor que `opens_at` (cierre después de medianoche).
 - `gallery_images.is_permission_cleared`: el sitio solo muestra fotos con permiso.
-- Sin tabla de reservaciones (se usa OpenTable). Posible fase 2: `event_inquiries` para grupos/eventos privados.
+- Reservaciones: ver sección 3.2.
 
 ## 3.1 Autenticación (fase 1)
 - **Better Auth** con adaptador de Drizzle. Tablas `user`, `session`, `account`, `verification` en `src/db/auth-schema.ts` (generado con `npm run auth:generate`; no editar a mano).
@@ -70,6 +71,25 @@ Decisiones:
 - Protección en dos capas: `src/proxy.ts` redirige rápido si no hay cookie; `requireSession()` / `requireAdmin()` (`src/lib/session.ts`) validan en el servidor. La segunda es la que cuenta.
 - El menú de usuario del header se resuelve en el navegador (`useSession`) para que las páginas públicas sigan siendo estáticas.
 - Primer admin: registrarse y luego `npm run make-admin -- correo@ejemplo.com`.
+
+## 3.2 Reservaciones (fase 2)
+
+```
+reservation_settings (1 fila)  slot_minutes 30, seating_minutes 120, max_covers 60,
+                               max_party_size 10, min_advance_minutes 60, max_days_ahead 60,
+                               last_seating_before_close_minutes 90, max_active_per_user 3
+reservations                   code (único, p. ej. K7M2QX), user_id FK, date, time, party_size,
+                               status (pending|confirmed|completed|cancelled|no_show),
+                               occasion, special_request, contact_name, contact_phone
+blocked_dates                  date (único), reason
+```
+Valores de `reservation_settings`: **POR CONFIRMAR** con el restaurante.
+
+- **Motor de disponibilidad** (`src/lib/reservations/availability.ts`): función pura con pruebas. Horarios cada 30 min desde la apertura hasta 90 min antes del cierre (tope 23:30, para que una reservación nunca caiga en el día siguiente). Capacidad = personas en mesas que se traslapan (cada mesa dura 120 min) + el grupo nuevo ≤ `max_covers`.
+- **Zona horaria:** todo en hora de Monterrey (`America/Monterrey`), sin importar dónde corra el servidor (Vercel corre en UTC).
+- **Crear reservación** (`actions.ts`, Server Action): requiere sesión, valida con Zod, revisa reglas y hace un `INSERT … SELECT … WHERE capacidad` para volver a comprobar el cupo en la misma sentencia. Estado inicial `confirmed`.
+- **Cancelar:** solo la persona dueña, solo si está activa y aún no pasa.
+- Grupos de más de `max_party_size`: se pide llamar al restaurante.
 
 ## 4. Caché y actualización
 Cada función de `lib/data.ts` usa `"use cache"`, `cacheLife("hours")` y un `cacheTag` (`menu`, `hours`, `info`, `highlights`, `gallery`). Las páginas salen estáticas y se refrescan cada hora; en una fase con panel admin se llamaría `revalidateTag("menu")` al guardar.
@@ -100,7 +120,7 @@ Neon: rama `main` → Producción; rama `dev` → local y Previews. La integraci
 ```bash
 npm run dev          # desarrollo
 npm run build        # build de producción
-npm run lint && npm run typecheck
+npm run lint && npm run typecheck && npm test
 npm run db:generate  # genera migración desde schema.ts
 npm run db:migrate   # aplica migraciones en Neon
 npm run db:seed      # carga el contenido inicial

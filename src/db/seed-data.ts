@@ -20,11 +20,22 @@ export const restaurantSeed = {
   phone: "+52 81 8378 4792", // teléfono del negocio publicado en Google
   mapsUrl:
     "https://www.google.com/maps/search/?api=1&query=Amaru+Av.+Jos%C3%A9+Vasconcelos+616+San+Pedro+Garza+Garc%C3%ADa",
-  reservationUrl: "https://www.opentable.com.mx/r/amaru-san-pedro-garza-garcia",
   instagramHandle: "amaru_spgg",
   priceRange: "$500 MXN o más por persona", // OpenTable; Google indica $400–$1,000
   reservationPolicy:
     "Tolerancia de 10 minutos. Si vas a llegar más tarde, llámanos. Valet parking sin costo.",
+};
+
+// POR CONFIRMAR con el restaurante: capacidad real del salón y reglas.
+export const reservationSettingsSeed = {
+  slotMinutes: 30,
+  seatingMinutes: 120,
+  maxCovers: 60,
+  maxPartySize: 10,
+  minAdvanceMinutes: 60,
+  maxDaysAhead: 60,
+  lastSeatingBeforeCloseMinutes: 90,
+  maxActivePerUser: 3,
 };
 
 type DaySeed = {

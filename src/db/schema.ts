@@ -1,7 +1,10 @@
 export * from "./auth-schema";
 
+import { user } from "./auth-schema";
 import {
   boolean,
+  date,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -39,7 +42,6 @@ export const restaurantInfo = pgTable("restaurant_info", {
   postalCode: varchar("postal_code", { length: 10 }).notNull(),
   phone: varchar("phone", { length: 30 }),
   mapsUrl: text("maps_url"),
-  reservationUrl: text("reservation_url").notNull(),
   instagramHandle: varchar("instagram_handle", { length: 60 }),
   priceRange: varchar("price_range", { length: 60 }),
   reservationPolicy: text("reservation_policy"),
@@ -107,9 +109,78 @@ export const galleryImages = pgTable("gallery_images", {
   ...timestamps,
 });
 
+/* ───────────────────────── Reservaciones ───────────────────────── */
+
+/**
+ * Reglas de reservación (una sola fila). Valores iniciales: POR CONFIRMAR
+ * con el restaurante; se podrán editar desde el panel admin.
+ */
+export const reservationSettings = pgTable("reservation_settings", {
+  id: serial("id").primaryKey(),
+  slotMinutes: smallint("slot_minutes").notNull().default(30), // cada cuánto se ofrece un horario
+  seatingMinutes: smallint("seating_minutes").notNull().default(120), // cuánto dura una mesa ocupada
+  maxCovers: smallint("max_covers").notNull().default(60), // personas al mismo tiempo en el salón
+  maxPartySize: smallint("max_party_size").notNull().default(10), // más que esto: llamar al restaurante
+  minAdvanceMinutes: smallint("min_advance_minutes").notNull().default(60),
+  maxDaysAhead: smallint("max_days_ahead").notNull().default(60),
+  lastSeatingBeforeCloseMinutes: smallint("last_seating_before_close_minutes").notNull().default(90),
+  maxActivePerUser: smallint("max_active_per_user").notNull().default(3),
+});
+
+export const reservationStatus = pgEnum("reservation_status", [
+  "pending",
+  "confirmed",
+  "completed",
+  "cancelled",
+  "no_show",
+]);
+
+export const reservationOccasion = pgEnum("reservation_occasion", [
+  "birthday",
+  "anniversary",
+  "date",
+  "business",
+  "celebration",
+  "other",
+]);
+
+export const reservations = pgTable(
+  "reservations",
+  {
+    id: serial("id").primaryKey(),
+    code: varchar("code", { length: 8 }).notNull().unique(), // código que ve el comensal, p. ej. "K7M2QX"
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("date").notNull(), // fecha local de Monterrey (YYYY-MM-DD)
+    time: time("time").notNull(), // hora local de llegada
+    partySize: smallint("party_size").notNull(),
+    status: reservationStatus("status").notNull().default("confirmed"),
+    occasion: reservationOccasion("occasion"),
+    specialRequest: varchar("special_request", { length: 500 }),
+    // Copia de contacto al momento de reservar (por si el usuario cambia su perfil)
+    contactName: varchar("contact_name", { length: 80 }).notNull(),
+    contactPhone: varchar("contact_phone", { length: 20 }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("reservations_date_idx").on(t.date), index("reservations_user_idx").on(t.userId)],
+);
+
+/** Días sin reservaciones en línea (evento privado, mantenimiento, festivo…). */
+export const blockedDates = pgTable("blocked_dates", {
+  id: serial("id").primaryKey(),
+  date: date("date").notNull().unique(),
+  reason: varchar("reason", { length: 160 }),
+});
+
 export type RestaurantInfo = typeof restaurantInfo.$inferSelect;
 export type MenuCategory = typeof menuCategories.$inferSelect;
 export type MenuItem = typeof menuItems.$inferSelect;
 export type OpeningHour = typeof openingHours.$inferSelect;
 export type Highlight = typeof highlights.$inferSelect;
 export type GalleryImage = typeof galleryImages.$inferSelect;
+export type ReservationSettings = typeof reservationSettings.$inferSelect;
+export type Reservation = typeof reservations.$inferSelect;
+export type ReservationStatus = (typeof reservationStatus.enumValues)[number];
+export type ReservationOccasion = (typeof reservationOccasion.enumValues)[number];
