@@ -11,9 +11,9 @@ export function Hero({ info }: { info: Info }) {
         </h1>
         <p className="mt-6 max-w-xl text-base leading-relaxed text-cream/75">{info.description}</p>
         <div className="mt-10 flex flex-wrap gap-4">
-          <a href={info.reservationUrl} target="_blank" rel="noopener noreferrer" className="btn-gold">
+          <Link href="/reservar" className="btn-gold">
             Reservar mesa
-          </a>
+          </Link>
           <Link href="/menu" className="btn-ghost">
             Ver menú
           </Link>

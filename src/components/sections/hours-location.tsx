@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Day, Info } from "@/lib/data";
 import { dayName, formatTime, weekOrder } from "@/lib/hours";
 
@@ -39,9 +40,9 @@ export function HoursLocation({ info, hours }: { info: Info; hours: Day[] }) {
               Cómo llegar
             </a>
           )}
-          <a href={info.reservationUrl} target="_blank" rel="noopener noreferrer" className="btn-gold">
-            Reservar en OpenTable
-          </a>
+          <Link href="/reservar" className="btn-gold">
+            Reservar mesa
+          </Link>
         </div>
       </div>
     </section>

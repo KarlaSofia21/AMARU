@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getMenu, getRestaurantInfo } from "@/lib/data";
+import Link from "next/link";
+import { getMenu } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Menú",
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 const mxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
 
 export default async function MenuPage() {
-  const [menu, info] = await Promise.all([getMenu(), getRestaurantInfo()]);
+  const menu = await getMenu();
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-20">
@@ -46,9 +47,9 @@ export default async function MenuPage() {
 
       <p className="mt-16 text-sm text-muted">
         Menú de referencia. Precios y disponibilidad pueden variar.{" "}
-        <a href={info.reservationUrl} target="_blank" rel="noopener noreferrer" className="text-gold underline-offset-4 hover:underline">
+        <Link href="/reservar" className="text-gold underline-offset-4 hover:underline">
           Reserva tu mesa
-        </a>
+        </Link>
         .
       </p>
     </div>

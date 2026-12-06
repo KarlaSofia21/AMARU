@@ -12,6 +12,7 @@ import {
   highlightsSeed,
   hoursSeed,
   menuSeed,
+  reservationSettingsSeed,
   restaurantSeed,
 } from "./seed-data";
 
@@ -26,9 +27,12 @@ async function main() {
   await db.delete(s.highlights);
   await db.delete(s.galleryImages);
   await db.delete(s.restaurantInfo);
+  await db.delete(s.reservationSettings);
+  // Las reservaciones y días bloqueados NO se borran: son datos reales de uso.
 
   await db.insert(s.restaurantInfo).values(restaurantSeed);
   await db.insert(s.openingHours).values(hoursSeed);
+  await db.insert(s.reservationSettings).values(reservationSettingsSeed);
   await db.insert(s.highlights).values(highlightsSeed.map((h, i) => ({ ...h, sortOrder: i })));
   if (gallerySeed.length) {
     await db.insert(s.galleryImages).values(gallerySeed.map((g, i) => ({ ...g, sortOrder: i })));
