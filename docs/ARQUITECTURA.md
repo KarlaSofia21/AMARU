@@ -63,6 +63,14 @@ Decisiones:
 - `gallery_images.is_permission_cleared`: el sitio solo muestra fotos con permiso.
 - Sin tabla de reservaciones (se usa OpenTable). Posible fase 2: `event_inquiries` para grupos/eventos privados.
 
+## 3.1 Autenticación (fase 1)
+- **Better Auth** con adaptador de Drizzle. Tablas `user`, `session`, `account`, `verification` en `src/db/auth-schema.ts` (generado con `npm run auth:generate`; no editar a mano).
+- Correo + contraseña (mín. 8). Campo extra `phone`. Plugin `admin` → `user.role` = `user` | `admin`.
+- Rutas: `/registro`, `/login`, `/perfil`; API en `/api/auth/*`.
+- Protección en dos capas: `src/proxy.ts` redirige rápido si no hay cookie; `requireSession()` / `requireAdmin()` (`src/lib/session.ts`) validan en el servidor. La segunda es la que cuenta.
+- El menú de usuario del header se resuelve en el navegador (`useSession`) para que las páginas públicas sigan siendo estáticas.
+- Primer admin: registrarse y luego `npm run make-admin -- correo@ejemplo.com`.
+
 ## 4. Caché y actualización
 Cada función de `lib/data.ts` usa `"use cache"`, `cacheLife("hours")` y un `cacheTag` (`menu`, `hours`, `info`, `highlights`, `gallery`). Las páginas salen estáticas y se refrescan cada hora; en una fase con panel admin se llamaría `revalidateTag("menu")` al guardar.
 
@@ -74,6 +82,8 @@ Cada función de `lib/data.ts` usa `"use cache"`, `cacheLife("hours")` y un `cac
 | `DATABASE_URL_UNPOOLED` | local / CI | Conexión directa (migraciones) |
 | `NEXT_PUBLIC_SITE_URL` | Vercel | URL canónica |
 | `NEXT_PUBLIC_ALLOW_INDEXING` | Vercel | `false` por defecto (portafolio, no indexar) |
+| `BETTER_AUTH_SECRET` | local / Vercel | Firma de sesiones (distinto en cada entorno) |
+| `BETTER_AUTH_URL` | local / Vercel | URL base del sitio |
 
 Neon: rama `main` → Producción; rama `dev` → local y Previews. La integración Neon ↔ Vercel puede crear una rama de BD por Preview automáticamente.
 
@@ -95,6 +105,8 @@ npm run db:generate  # genera migración desde schema.ts
 npm run db:migrate   # aplica migraciones en Neon
 npm run db:seed      # carga el contenido inicial
 npm run db:studio    # explorar/editar datos
+npm run auth:generate # regenera tablas de auth si cambia src/lib/auth.ts
+npm run make-admin -- correo@ejemplo.com
 ```
 
 ## 8. Contenido y derechos

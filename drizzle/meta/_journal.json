@@ -8,6 +8,13 @@
       "when": 1796507026848,
       "tag": "0000_brown_klaw",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796509468526,
+      "tag": "0001_keen_dreadnoughts",
+      "breakpoints": true
     }
   ]
 }
