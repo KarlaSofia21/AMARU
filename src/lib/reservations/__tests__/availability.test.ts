@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeAvailability, coversAt, type AvailabilityInput } from "../availability";
-import { restaurantNow } from "../time";
+import { isIsoDate, restaurantNow } from "../time";
 
 const settings = {
   slotMinutes: 30,
@@ -88,5 +88,15 @@ describe("coversAt", () => {
 describe("restaurantNow", () => {
   it("convierte a hora de Monterrey (UTC-6)", () => {
     expect(restaurantNow(new Date("2026-12-06T03:30:00Z"))).toEqual({ date: "2026-12-05", minutes: 21 * 60 + 30 });
+  });
+});
+
+describe("isIsoDate", () => {
+  it("acepta fechas reales y rechaza años incompletos o días inexistentes", () => {
+    expect(isIsoDate("2026-12-21")).toBe(true);
+    expect(isIsoDate("0002-12-21")).toBe(false);
+    expect(isIsoDate("0202-12-21")).toBe(false);
+    expect(isIsoDate("2026-02-31")).toBe(false);
+    expect(isIsoDate("21/12/2026")).toBe(false);
   });
 });
