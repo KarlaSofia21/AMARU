@@ -7,14 +7,17 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx src/db/seed.ts"
+    "db:seed": "tsx src/db/seed.ts",
+    "auth:generate": "npx auth@latest generate --config src/lib/auth.ts --output src/db/auth-schema.ts --yes",
+    "make-admin": "tsx src/db/make-admin.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.0",
     "react": "19.3.1",
@@ -29,7 +32,7 @@
     "@types/react-dom": "^19",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
-    "eslint": "^10",
+    "eslint": "^10.16.0",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",

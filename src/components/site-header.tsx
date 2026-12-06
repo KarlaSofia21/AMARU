@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UserMenu } from "@/components/auth/user-menu";
 import { getRestaurantInfo } from "@/lib/data";
 
 const NAV = [
@@ -27,9 +28,12 @@ export async function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <a href={info.reservationUrl} target="_blank" rel="noopener noreferrer" className="btn-gold !px-5 !py-2 text-xs">
-          Reservar
-        </a>
+        <div className="flex items-center gap-6">
+          <UserMenu />
+          <a href={info.reservationUrl} target="_blank" rel="noopener noreferrer" className="btn-gold !px-5 !py-2 text-xs">
+            Reservar
+          </a>
+        </div>
       </div>
     </header>
   );

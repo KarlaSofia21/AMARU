@@ -48,3 +48,11 @@ body {
     radial-gradient(circle at 80% 90%, rgb(215 154 43 / 0.12), transparent 50%),
     var(--ink-soft);
 }
+
+.field-label {
+  @apply mb-2 block text-xs uppercase tracking-[0.25em] text-cream/70;
+}
+
+.field-input {
+  @apply w-full rounded-lg border border-cream/15 bg-ink-soft px-4 py-3 text-cream placeholder:text-muted/60 focus:border-gold focus:outline-none;
+}
