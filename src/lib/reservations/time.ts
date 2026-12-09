@@ -75,3 +75,8 @@ export function formatLongDate(isoDate: string) {
     timeZone: "UTC",
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
+
+/** Primera letra en mayúscula: "sábado 12 de diciembre" -> "Sábado 12 de diciembre". */
+export function capitalize(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
