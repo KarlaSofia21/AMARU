@@ -134,7 +134,7 @@ export const highlightsSeed = [
 
 // Sin imágenes reales hasta tener permiso por escrito del restaurante.
 export const gallerySeed: {
-  src: string;
+  publicId: string; // public_id de Cloudinary
   alt: string;
   credit?: string;
   isPermissionCleared: boolean;
