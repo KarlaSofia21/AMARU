@@ -99,6 +99,22 @@ Valores de `reservation_settings`: **POR CONFIRMAR** con el restaurante.
 - **Regla de derechos:** toda foto entra oculta (`is_permission_cleared = false`); el sitio solo muestra fotos marcadas con permiso. Quitar el permiso la retira de portada y platillos.
 - Después de cada cambio se llama `updateTag("gallery" | "info" | "menu")` para que el sitio público se actualice al momento.
 
+## 3.4 Panel de administración (fase 4)
+
+Todo en `/admin` exige rol `admin` (`requireAdmin()` en las páginas, `getAdminSession()` en cada Server Action).
+
+| Ruta | Qué hace | Archivos |
+|---|---|---|
+| `/admin` | Resumen del día y accesos | `src/app/admin/page.tsx` |
+| `/admin/reservaciones` | Agenda por fecha (`?fecha=YYYY-MM-DD`), próximos 14 días, cambiar estado (confirmar, llegó, no asistió, cancelar) | `reservation-actions.ts`, `reservation-status.tsx` |
+| `/admin/menu` | Categorías y platillos: crear, editar, ordenar, borrar; precio vacío = "precio en sitio" | `menu-actions.ts`, `menu-admin.tsx` |
+| `/admin/horarios` | Horario semanal, fechas bloqueadas y reglas de reservación | `schedule-actions.ts`, `schedule-admin.tsx` |
+| `/admin/imagenes` | Fotos (fase 3) | `image-actions.ts` |
+
+- Validaciones puras en `src/lib/admin/schemas.ts` (zod), probadas en `src/lib/admin/__tests__/schemas.test.ts`.
+- Después de guardar, las acciones llaman `updateTag("menu" | "hours" | "reservation-settings")` y el sitio público se actualiza al momento.
+- Bloquear una fecha no cancela las reservaciones que ya existían ese día: se revisan en la agenda.
+
 ## 4. Caché y actualización
 Cada función de `lib/data.ts` usa `"use cache"`, `cacheLife("hours")` y un `cacheTag` (`menu`, `hours`, `info`, `highlights`, `gallery`). Las páginas salen estáticas y se refrescan cada hora; en una fase con panel admin se llamaría `revalidateTag("menu")` al guardar.
 
