@@ -44,6 +44,7 @@ export const restaurantInfo = pgTable("restaurant_info", {
   mapsUrl: text("maps_url"),
   instagramHandle: varchar("instagram_handle", { length: 60 }),
   priceRange: varchar("price_range", { length: 60 }),
+  heroImageId: varchar("hero_image_id", { length: 255 }), // public_id de Cloudinary para la portada
   reservationPolicy: text("reservation_policy"),
   ...timestamps,
 });
@@ -72,7 +73,7 @@ export const menuItems = pgTable("menu_items", {
   priceMxn: integer("price_mxn"), // en pesos enteros; null = "precio en sitio"
   isSignature: boolean("is_signature").notNull().default(false),
   isAvailable: boolean("is_available").notNull().default(true),
-  imageUrl: text("image_url"),
+  imagePublicId: varchar("image_public_id", { length: 255 }), // public_id de Cloudinary
   sortOrder: smallint("sort_order").notNull().default(0),
   ...timestamps,
 });
@@ -101,7 +102,9 @@ export const highlights = pgTable("highlights", {
  */
 export const galleryImages = pgTable("gallery_images", {
   id: serial("id").primaryKey(),
-  src: text("src").notNull(),
+  publicId: varchar("public_id", { length: 255 }).notNull().unique(), // public_id de Cloudinary
+  width: integer("width"),
+  height: integer("height"),
   alt: varchar("alt", { length: 200 }).notNull(),
   credit: varchar("credit", { length: 120 }),
   isPermissionCleared: boolean("is_permission_cleared").notNull().default(false),

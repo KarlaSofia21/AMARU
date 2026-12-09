@@ -17,12 +17,18 @@ import {
  * invalidar por etiqueta con revalidateTag("menu"), etc.
  */
 
-export type Info = typeof restaurantSeed;
+export type Info = typeof restaurantSeed & { heroImageId?: string | null };
 export type Day = { dayOfWeek: number; isClosed: boolean; opensAt: string | null; closesAt: string | null; note?: string | null };
-export type MenuEntry = { name: string; description?: string | null; priceMxn?: number | null; isSignature?: boolean };
+export type MenuEntry = {
+  name: string;
+  description?: string | null;
+  priceMxn?: number | null;
+  isSignature?: boolean;
+  imagePublicId?: string | null;
+};
 export type MenuGroup = { slug: string; name: string; section: "food" | "drinks"; description?: string | null; items: MenuEntry[] };
 export type HighlightEntry = { title: string; body: string };
-export type GalleryEntry = { src: string; alt: string; credit?: string | null };
+export type GalleryEntry = { publicId: string; alt: string; credit?: string | null; width?: number | null; height?: number | null };
 
 export async function getRestaurantInfo(): Promise<Info> {
   "use cache";
@@ -88,4 +94,28 @@ export async function getGallery(): Promise<GalleryEntry[]> {
 
 function stripNulls<T extends Record<string, unknown>>(obj: T) {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== null)) as Partial<Info>;
+}
+
+export type HeroImage = { publicId: string; alt: string; width: number | null; height: number | null };
+
+/** Foto de portada (solo si tiene permiso de publicación). */
+export async function getHeroImage(): Promise<HeroImage | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("info");
+  cacheTag("gallery");
+  const db = getDb();
+  if (!db) return null;
+  const [row] = await db
+    .select({
+      publicId: s.galleryImages.publicId,
+      alt: s.galleryImages.alt,
+      width: s.galleryImages.width,
+      height: s.galleryImages.height,
+    })
+    .from(s.restaurantInfo)
+    .innerJoin(s.galleryImages, eq(s.galleryImages.publicId, s.restaurantInfo.heroImageId))
+    .where(eq(s.galleryImages.isPermissionCleared, true))
+    .limit(1);
+  return row ?? null;
 }

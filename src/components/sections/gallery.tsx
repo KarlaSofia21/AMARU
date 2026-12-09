@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { CloudImage } from "@/components/media/cloud-image";
 import type { GalleryEntry } from "@/lib/data";
 
 export function Gallery({ images }: { images: GalleryEntry[] }) {
@@ -10,16 +10,16 @@ export function Gallery({ images }: { images: GalleryEntry[] }) {
         <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-4">
           {images.length > 0
             ? images.map((img) => (
-                <figure key={img.src} className="relative aspect-square overflow-hidden rounded-xl">
-                  <Image src={img.src} alt={img.alt} fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover" />
+                <figure key={img.publicId} className="relative aspect-square overflow-hidden rounded-xl">
+                  <CloudImage publicId={img.publicId} alt={img.alt} sizes="(min-width: 768px) 25vw, 50vw" />
+                  {img.credit && (
+                    <figcaption className="absolute bottom-2 right-3 text-[10px] text-cream/70">{img.credit}</figcaption>
+                  )}
                 </figure>
               ))
             : Array.from({ length: 4 }, (_, i) => (
-                <div
-                  key={i}
-                  className="photo-placeholder flex aspect-square items-end rounded-xl p-4 text-xs text-muted"
-                >
-                  Foto pendiente de autorización
+                <div key={i} className="relative aspect-square overflow-hidden rounded-xl">
+                  <CloudImage publicId={null} alt="" sizes="25vw" placeholderLabel="Foto pendiente de autorización" />
                 </div>
               ))}
         </div>

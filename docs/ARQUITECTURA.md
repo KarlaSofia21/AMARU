@@ -91,6 +91,14 @@ Valores de `reservation_settings`: **POR CONFIRMAR** con el restaurante.
 - **Cancelar:** solo la persona dueña, solo si está activa y aún no pasa.
 - Grupos de más de `max_party_size`: se pide llamar al restaurante.
 
+## 3.3 Imágenes con Cloudinary (fase 3)
+- En la BD solo se guarda el `public_id` de Cloudinary: `gallery_images.public_id` (+ ancho/alto), `menu_items.image_public_id` y `restaurant_info.hero_image_id` (portada).
+- `CloudImage` (`src/components/media/cloud-image.tsx`) envuelve `CldImage` de **next-cloudinary**: formato y calidad automáticos (`f_auto`, `q_auto`) y tamaños responsivos. Sin foto, muestra el marcador dorado.
+- **Subida firmada:** el widget de Cloudinary pide la firma a `POST /api/cloudinary/sign`, que solo responde a administradores y solo firma la carpeta `amaru/`. El secreto nunca llega al navegador.
+- `/admin/imagenes`: subir, descripción (alt), crédito, permiso de publicación, usar de portada, asignar a un platillo, ordenar y eliminar (también borra en Cloudinary).
+- **Regla de derechos:** toda foto entra oculta (`is_permission_cleared = false`); el sitio solo muestra fotos marcadas con permiso. Quitar el permiso la retira de portada y platillos.
+- Después de cada cambio se llama `updateTag("gallery" | "info" | "menu")` para que el sitio público se actualice al momento.
+
 ## 4. Caché y actualización
 Cada función de `lib/data.ts` usa `"use cache"`, `cacheLife("hours")` y un `cacheTag` (`menu`, `hours`, `info`, `highlights`, `gallery`). Las páginas salen estáticas y se refrescan cada hora; en una fase con panel admin se llamaría `revalidateTag("menu")` al guardar.
 
@@ -104,6 +112,8 @@ Cada función de `lib/data.ts` usa `"use cache"`, `cacheLife("hours")` y un `cac
 | `NEXT_PUBLIC_ALLOW_INDEXING` | Vercel | `false` por defecto (portafolio, no indexar) |
 | `BETTER_AUTH_SECRET` | local / Vercel | Firma de sesiones (distinto en cada entorno) |
 | `BETTER_AUTH_URL` | local / Vercel | URL base del sitio |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | local / Vercel | Nombre de tu nube (público) |
+| `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | local / Vercel | Firmar subidas y borrar (secreto, solo servidor) |
 
 Neon: rama `main` → Producción; rama `dev` → local y Previews. La integración Neon ↔ Vercel puede crear una rama de BD por Preview automáticamente.
 

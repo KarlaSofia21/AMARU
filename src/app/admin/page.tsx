@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/session";
 
@@ -22,7 +23,13 @@ async function AdminContent() {
     <div className="mt-10">
       <p className="text-cream/80">Hola, {user.name}. Tienes acceso de administrador.</p>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {["Reservaciones", "Menú", "Horarios y días bloqueados", "Galería"].map((item) => (
+        <li>
+          <Link href="/admin/imagenes" className="block h-full rounded-2xl border border-gold/40 p-6 transition hover:border-gold">
+            <p className="font-display text-2xl text-gold-soft">Imágenes</p>
+            <p className="mt-2 text-sm text-muted">Subir fotos, portada, galería y fotos de platillos.</p>
+          </Link>
+        </li>
+        {["Reservaciones", "Menú", "Horarios y días bloqueados"].map((item) => (
           <li key={item} className="rounded-2xl border border-cream/10 p-6">
             <p className="font-display text-2xl text-gold-soft">{item}</p>
             <p className="mt-2 text-sm text-muted">Disponible en la fase 4.</p>

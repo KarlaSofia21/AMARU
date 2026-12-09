@@ -5,6 +5,7 @@ import { HoursLocation } from "@/components/sections/hours-location";
 import { SignatureDishes } from "@/components/sections/signature-dishes";
 import {
   getGallery,
+  getHeroImage,
   getHighlights,
   getOpeningHours,
   getRestaurantInfo,
@@ -12,8 +13,9 @@ import {
 } from "@/lib/data";
 
 export default async function HomePage() {
-  const [info, highlights, dishes, hours, gallery] = await Promise.all([
+  const [info, heroImage, highlights, dishes, hours, gallery] = await Promise.all([
     getRestaurantInfo(),
+    getHeroImage(),
     getHighlights(),
     getSignatureDishes(),
     getOpeningHours(),
@@ -22,7 +24,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero info={info} />
+      <Hero info={info} image={heroImage} />
       <Experience items={highlights} />
       <SignatureDishes items={dishes} />
       <HoursLocation info={info} hours={hours} />
