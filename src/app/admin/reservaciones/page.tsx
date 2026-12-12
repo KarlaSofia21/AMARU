@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ReservationStatusControl } from "@/components/admin/reservation-status";
+import { TableAssign } from "@/components/admin/tables-admin";
 import { db } from "@/db";
 import * as s from "@/db/schema";
 import { formatTime } from "@/lib/hours";
@@ -38,13 +39,14 @@ async function Agenda({ searchParams }: Pick<PageProps<"/admin/reservaciones">, 
   const today = restaurantNow().date;
   const date = typeof fecha === "string" && isIsoDate(fecha) ? fecha : today;
 
-  const [rows, upcoming, blocked] = await Promise.all([
+  const [rows, upcoming, blocked, tables] = await Promise.all([
     db
       .select({
         id: s.reservations.id,
         code: s.reservations.code,
         time: s.reservations.time,
         partySize: s.reservations.partySize,
+        tableId: s.reservations.tableId,
         status: s.reservations.status,
         occasion: s.reservations.occasion,
         specialRequest: s.reservations.specialRequest,
@@ -73,6 +75,10 @@ async function Agenda({ searchParams }: Pick<PageProps<"/admin/reservaciones">, 
       .groupBy(s.reservations.date)
       .orderBy(asc(s.reservations.date)),
     db.select().from(s.blockedDates).where(eq(s.blockedDates.date, date)).limit(1),
+    db
+      .select({ id: s.restaurantTables.id, name: s.restaurantTables.name, seats: s.restaurantTables.seats, isActive: s.restaurantTables.isActive })
+      .from(s.restaurantTables)
+      .orderBy(asc(s.restaurantTables.sortOrder), asc(s.restaurantTables.id)),
   ]);
 
   const active = rows.filter((r) => (ACTIVE_STATUSES as readonly string[]).includes(r.status));
@@ -155,7 +161,17 @@ async function Agenda({ searchParams }: Pick<PageProps<"/admin/reservaciones">, 
                   </p>
                 )}
               </div>
-              <ReservationStatusControl id={r.id} status={r.status} />
+              <div className="flex flex-col items-start gap-3 md:items-end">
+                <ReservationStatusControl id={r.id} status={r.status} />
+                {tables.length > 0 && (
+                  <TableAssign
+                    reservationId={r.id}
+                    tableId={r.tableId}
+                    partySize={r.partySize}
+                    tables={tables.filter((t) => t.isActive || t.id === r.tableId)}
+                  />
+                )}
+              </div>
             </li>
           ))}
         </ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeAvailability, coversAt, type AvailabilityInput } from "../availability";
+import { computeAvailability, coversAt, pickTable, type AvailabilityInput } from "../availability";
 import { isIsoDate, restaurantNow } from "../time";
 
 const settings = {
@@ -98,5 +98,47 @@ describe("isIsoDate", () => {
     expect(isIsoDate("0202-12-21")).toBe(false);
     expect(isIsoDate("2026-02-31")).toBe(false);
     expect(isIsoDate("21/12/2026")).toBe(false);
+  });
+});
+
+describe("reservaciones por mesa", () => {
+  const tables = [
+    { id: 1, seats: 2, minSeats: 1 },
+    { id: 2, seats: 4, minSeats: 2 },
+    { id: 3, seats: 8, minSeats: 5 },
+  ];
+
+  it("asigna la mesa más chica donde cabe el grupo", () => {
+    expect(pickTable(20 * 60, 2, [], tables, settings)?.id).toBe(1);
+    expect(pickTable(20 * 60, 3, [], tables, settings)?.id).toBe(2);
+    expect(pickTable(20 * 60, 6, [], tables, settings)?.id).toBe(3);
+  });
+
+  it("respeta el mínimo de personas (no sienta a 1 persona en la mesa de 4)", () => {
+    const busy = [{ time: "20:00", partySize: 2, tableId: 1 }];
+    expect(pickTable(20 * 60, 1, busy, tables, settings)).toBeNull();
+  });
+
+  it("una mesa ocupada se libera después de seatingMinutes", () => {
+    const busy = [{ time: "18:00", partySize: 4, tableId: 2 }];
+    expect(pickTable(19 * 60, 4, busy, tables, settings)).toBeNull(); // la de 8 pide mínimo 5
+    expect(pickTable(20 * 60, 4, busy, tables, settings)?.id).toBe(2);
+  });
+
+  it("acomoda reservaciones viejas sin mesa antes del grupo nuevo", () => {
+    const old = [{ time: "20:00", partySize: 3 }];
+    expect(pickTable(20 * 60, 4, old, tables, settings)).toBeNull();
+  });
+
+  it("los horarios se apagan cuando ya no hay mesa", () => {
+    const busy = [{ time: "20:00", partySize: 4, tableId: 2 }];
+    const r = computeAvailability({ ...base, partySize: 3, tables, bookings: busy });
+    expect(r.ok && r.slots.find((x) => x.time === "20:00")?.available).toBe(false);
+    expect(r.ok && r.slots.find((x) => x.time === "17:00")?.available).toBe(true);
+  });
+
+  it("grupos más grandes que la mesa más grande deben llamar", () => {
+    const r = computeAvailability({ ...base, partySize: 8, settings: { ...settings, maxPartySize: 12 }, tables: tables.slice(0, 2) });
+    expect(r.ok).toBe(false);
   });
 });

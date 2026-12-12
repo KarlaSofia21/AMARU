@@ -8,9 +8,11 @@ import { addDays, daysBetween, dayOfWeek, fromMinutes, toMinutes } from "./time"
  *   (cierre − lastSeatingBeforeCloseMinutes), con tope a las 23:30 para que
  *   una reservación nunca caiga en el día siguiente.
  * - Hoy: solo horarios con al menos `minAdvanceMinutes` de anticipación.
- * - Capacidad: la suma de personas de reservaciones activas que se traslapan
- *   con el horario (cada mesa dura `seatingMinutes`) más el grupo nuevo no
- *   puede pasar de `maxCovers`.
+ * - Capacidad POR MESA (si hay mesas registradas): un horario está
+ *   disponible si queda libre alguna mesa donde quepa el grupo durante
+ *   `seatingMinutes`. Se usa la mesa más chica que sirva (ver pickTable).
+ * - Capacidad por CUPO (si aún no hay mesas): la suma de personas que se
+ *   traslapan con el horario más el grupo nuevo no puede pasar de `maxCovers`.
  */
 
 export type Settings = {
@@ -24,7 +26,8 @@ export type Settings = {
 };
 
 export type DayHours = { dayOfWeek: number; isClosed: boolean; opensAt: string | null; closesAt: string | null };
-export type Booking = { time: string; partySize: number };
+export type Booking = { time: string; partySize: number; tableId?: number | null };
+export type TableInfo = { id: number; seats: number; minSeats: number };
 
 export type AvailabilityInput = {
   date: string; // YYYY-MM-DD
@@ -34,6 +37,8 @@ export type AvailabilityInput = {
   bookings: Booking[];
   settings: Settings;
   now: { date: string; minutes: number };
+  /** Mesas ACTIVAS. Vacío o sin definir = se usa el cupo `maxCovers`. */
+  tables?: TableInfo[];
 };
 
 export type Slot = { time: string; available: boolean };
@@ -46,15 +51,19 @@ const LATEST_SEATING = 23 * 60 + 30;
 
 export function computeAvailability(input: AvailabilityInput): AvailabilityResult {
   const { date, partySize, settings, now } = input;
+  const tables = input.tables ?? [];
+  const byTable = tables.length > 0;
+  // Con mesas, el grupo más grande posible es la mesa más grande.
+  const maxParty = byTable ? Math.min(settings.maxPartySize, Math.max(...tables.map((t) => t.seats))) : settings.maxPartySize;
 
   if (!Number.isInteger(partySize) || partySize < 1) {
     return { ok: false, reason: "party_size", message: "Indica cuántas personas asistirán." };
   }
-  if (partySize > settings.maxPartySize) {
+  if (partySize > maxParty) {
     return {
       ok: false,
       reason: "party_size",
-      message: `Para grupos de más de ${settings.maxPartySize} personas, llámanos para preparar tu mesa.`,
+      message: `Para grupos de más de ${maxParty} personas, llámanos para preparar tu mesa.`,
     };
   }
 
@@ -91,7 +100,10 @@ export function computeAvailability(input: AvailabilityInput): AvailabilityResul
   const slots: Slot[] = [];
   for (let t = open; t <= last; t += settings.slotMinutes) {
     if (t < earliestToday) continue;
-    slots.push({ time: fromMinutes(t), available: coversAt(t, input.bookings, settings) + partySize <= settings.maxCovers });
+    const available = byTable
+      ? pickTable(t, partySize, input.bookings, tables, settings) !== null
+      : coversAt(t, input.bookings, settings) + partySize <= settings.maxCovers;
+    slots.push({ time: fromMinutes(t), available });
   }
 
   if (slots.length === 0) {
@@ -106,4 +118,37 @@ export function coversAt(t: number, bookings: Booking[], settings: Pick<Settings
     const start = toMinutes(b.time);
     return Math.abs(start - t) < settings.seatingMinutes ? sum + b.partySize : sum;
   }, 0);
+}
+
+/**
+ * Mesa para un grupo que llega a la hora `t` (minutos), o null si no hay.
+ *
+ * 1. Las mesas ocupadas por reservaciones que se traslapan quedan fuera.
+ * 2. Las reservaciones viejas sin mesa (de antes del sistema de mesas) se
+ *    acomodan primero, de la más grande a la más chica, en la mesa libre más
+ *    chica donde quepan, para no sobrevender.
+ * 3. Al grupo nuevo le toca la mesa libre más chica con seats ≥ personas ≥ minSeats.
+ *    (Así no se ocupa una mesa de 8 con una pareja si hay una de 2 libre.)
+ */
+export function pickTable(
+  t: number,
+  partySize: number,
+  bookings: Booking[],
+  tables: TableInfo[],
+  settings: Pick<Settings, "seatingMinutes">,
+): TableInfo | null {
+  const ordered = [...tables].sort((a, b) => a.seats - b.seats || a.id - b.id);
+  const ids = new Set(ordered.map((tb) => tb.id));
+  const overlapping = bookings.filter((b) => Math.abs(toMinutes(b.time) - t) < settings.seatingMinutes);
+
+  const taken = new Set<number>();
+  for (const b of overlapping) if (b.tableId != null && ids.has(b.tableId)) taken.add(b.tableId);
+
+  const unassigned = overlapping.filter((b) => b.tableId == null || !ids.has(b.tableId)).sort((a, b) => b.partySize - a.partySize);
+  for (const b of unassigned) {
+    const tb = ordered.find((x) => !taken.has(x.id) && x.seats >= b.partySize);
+    if (tb) taken.add(tb.id);
+  }
+
+  return ordered.find((x) => !taken.has(x.id) && x.seats >= partySize && x.minSeats <= partySize) ?? null;
 }

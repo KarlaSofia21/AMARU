@@ -141,7 +141,7 @@ type Settings = {
 };
 
 const FIELDS: { name: Exclude<keyof Settings, "slotMinutes">; label: string; help: string; min: number; max: number }[] = [
-  { name: "maxCovers", label: "Cupo del salón (personas)", help: "Personas sentadas al mismo tiempo.", min: 1, max: 1000 },
+  { name: "maxCovers", label: "Cupo del salón (personas)", help: "Solo se usa mientras no haya mesas registradas.", min: 1, max: 1000 },
   { name: "seatingMinutes", label: "Duración de una mesa (min)", help: "Cuánto tiempo ocupa la mesa una reservación.", min: 30, max: 360 },
   { name: "maxPartySize", label: "Máx. personas por reservación", help: "Grupos más grandes deben llamar.", min: 1, max: 100 },
   { name: "minAdvanceMinutes", label: "Anticipación mínima (min)", help: "Con cuánto tiempo antes se puede reservar.", min: 0, max: 10080 },
