@@ -4,7 +4,7 @@ export async function SiteFooter() {
   const info = await getRestaurantInfo();
   return (
     <footer className="border-t border-cream/10 bg-ink-soft">
-      <div className="mx-auto grid max-w-6xl gap-8 px-6 py-12 text-sm text-muted md:grid-cols-3">
+      <div className="mx-auto grid max-w-6xl 2xl:max-w-7xl gap-8 px-6 py-14 text-[0.9375rem] text-muted md:grid-cols-3">
         <div>
           <p className="font-sans text-lg tracking-[0.4em] text-gold">AMARU</p>
           <p className="mt-2 font-display text-lg italic text-cream/80">{info.tagline}</p>

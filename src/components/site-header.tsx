@@ -11,16 +11,16 @@ const NAV = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-cream/10 bg-ink/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4">
-        <Link href="/" className="font-sans text-xl tracking-[0.4em] text-gold" aria-label="Amaru, inicio">
+      <div className="mx-auto flex max-w-6xl 2xl:max-w-7xl items-center justify-between gap-6 px-6 py-4 md:py-5">
+        <Link href="/" className="font-sans text-xl tracking-[0.4em] text-gold md:text-2xl" aria-label="Amaru, inicio">
           AMARU
         </Link>
-        <nav aria-label="Principal" className="hidden gap-8 md:flex">
+        <nav aria-label="Principal" className="hidden gap-8 md:flex xl:gap-10">
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-xs uppercase tracking-[0.25em] text-cream/80 transition hover:text-gold"
+              className="text-[0.8125rem] uppercase tracking-[0.25em] text-cream/80 transition hover:text-gold"
             >
               {item.label}
             </Link>
@@ -28,7 +28,7 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-6">
           <UserMenu />
-          <Link href="/reservar" className="btn-gold !px-5 !py-2 text-xs">
+          <Link href="/reservar" className="btn-gold !px-5 !py-2.5 !text-[0.8125rem]">
             Reservar
           </Link>
         </div>

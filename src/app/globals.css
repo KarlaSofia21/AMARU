@@ -20,25 +20,36 @@
   --font-sans: var(--font-josefin);
 }
 
+/*
+ * Escala fluida: 16 px en laptops y pantallas normales (hasta 1600 px de
+ * ancho). De ahí en adelante 1 rem = 1 % del ancho de la ventana, así el
+ * sitio completo crece en proporción: un monitor 4K se ve igual que uno de
+ * 1600 px, solo que más nítido. Como Tailwind mide todo en rem (textos,
+ * espacios, anchos máximos), no hay que tocar cada componente.
+ * Tope: 48 px (pantallas de 4800 px o más).
+ */
 html {
   scroll-behavior: smooth;
+  font-size: clamp(100%, 1vw, 300%);
 }
 
 body {
   background: var(--ink);
   color: var(--cream);
+  font-size: 1.0625rem; /* Josefin Sans es pequeña de origen: base de 17 px */
+  line-height: 1.65;
 }
 
 .eyebrow {
-  @apply font-sans text-xs uppercase tracking-[0.35em] text-gold;
+  @apply font-sans text-[0.8125rem] uppercase tracking-[0.35em] text-gold;
 }
 
 .btn-gold {
-  @apply inline-flex items-center justify-center rounded-full bg-gold px-6 py-3 font-sans text-sm uppercase tracking-[0.2em] text-ink transition hover:bg-gold-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold;
+  @apply inline-flex items-center justify-center rounded-full bg-gold px-7 py-3.5 font-sans text-[0.9375rem] uppercase tracking-[0.2em] text-ink transition hover:bg-gold-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold;
 }
 
 .btn-ghost {
-  @apply inline-flex items-center justify-center rounded-full border border-cream/30 px-6 py-3 font-sans text-sm uppercase tracking-[0.2em] text-cream transition hover:border-gold hover:text-gold;
+  @apply inline-flex items-center justify-center rounded-full border border-cream/30 px-7 py-3.5 font-sans text-[0.9375rem] uppercase tracking-[0.2em] text-cream transition hover:border-gold hover:text-gold;
 }
 
 /* Marcador de foto mientras no haya imágenes con permiso */
@@ -50,7 +61,7 @@ body {
 }
 
 .field-label {
-  @apply mb-2 block text-xs uppercase tracking-[0.25em] text-cream/70;
+  @apply mb-2 block text-[0.8125rem] uppercase tracking-[0.25em] text-cream/70;
 }
 
 .field-input {
@@ -63,4 +74,67 @@ body {
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   pointer-events: none;
+}
+
+/* ───────────── Animaciones del inicio ─────────────
+ * Solo se activan si la persona no pidió "reducir movimiento" en su sistema
+ * y si hay JavaScript (sin JS todo se ve normal, sin animar).
+ */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(1.25rem); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes arch-in {
+  from { opacity: 0; transform: translateY(1.5rem) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes line-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes slow-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: scale(1.07) translate3d(-1.5%, -1%, 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrada de la portada, escalonada con --delay */
+  .hero-in {
+    animation: fade-up 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--delay, 0ms);
+  }
+  .hero-arch {
+    animation: arch-in 1.4s cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+  }
+  .hero-line {
+    transform-origin: left;
+    animation: line-grow 1.2s cubic-bezier(0.22, 1, 0.36, 1) 500ms both;
+  }
+  .hero-drift {
+    animation: slow-drift 24s ease-in-out infinite alternate;
+  }
+
+  /* Aparición suave al hacer scroll (componente <Reveal>) */
+  @media (scripting: enabled) {
+    .reveal {
+      opacity: 0;
+      transform: translateY(1.5rem);
+      transition:
+        opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--delay, 0ms);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Fotos: acercamiento lento al pasar el mouse */
+  .zoom-on-hover img {
+    transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .zoom-on-hover:hover img {
+    transform: scale(1.05);
+  }
 }
