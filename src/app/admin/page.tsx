@@ -25,6 +25,7 @@ export default function AdminPage() {
 const SECTIONS = [
   { href: "/admin/reservaciones", title: "Reservaciones", body: "Agenda del día: confirmar, marcar llegada, no asistió o cancelar." },
   { href: "/admin/menu", title: "Menú", body: "Categorías, platillos, precios y platillos insignia." },
+  { href: "/admin/mesas", title: "Mesas", body: "Tipos de mesa, sillas y zonas. Las reservas se asignan por mesa." },
   { href: "/admin/horarios", title: "Horarios", body: "Horario semanal, fechas bloqueadas y reglas de reservación." },
   { href: "/admin/imagenes", title: "Imágenes", body: "Subir fotos, portada, galería y fotos de platillos." },
 ];
@@ -45,7 +46,7 @@ async function AdminContent() {
         <span className="font-display text-3xl text-cream">{row?.count ?? 0}</span>
         <span className="text-sm text-muted">reservaciones · {row?.covers ?? 0} personas</span>
       </Link>
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map((sec) => (
           <li key={sec.href}>
             <Link href={sec.href} className="block h-full rounded-2xl border border-cream/15 p-6 transition hover:border-gold">

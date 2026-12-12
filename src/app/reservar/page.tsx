@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ReservationForm } from "@/components/reservations/reservation-form";
 import { getRestaurantInfo } from "@/lib/data";
-import { getReservationSettings } from "@/lib/reservations/queries";
+import { getBiggestTableSeats, getReservationSettings } from "@/lib/reservations/queries";
 
 export const metadata: Metadata = {
   title: "Reservar",
@@ -9,7 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default async function ReservePage() {
-  const [settings, info] = await Promise.all([getReservationSettings(), getRestaurantInfo()]);
+  const [settings, info, biggestTable] = await Promise.all([getReservationSettings(), getRestaurantInfo(), getBiggestTableSeats()]);
+  // Con mesas registradas, el grupo más grande en línea es la mesa más grande.
+  const maxPartySize = biggestTable > 0 ? Math.min(settings.maxPartySize, biggestTable) : settings.maxPartySize;
   return (
     <div className="mx-auto max-w-3xl px-6 py-20">
       <p className="eyebrow">Reservaciones</p>
@@ -18,7 +20,7 @@ export default async function ReservePage() {
         Elige la fecha y cuántas personas vienen; te mostramos los horarios disponibles.
       </p>
       <div className="mt-12">
-        <ReservationForm maxPartySize={settings.maxPartySize} maxDaysAhead={settings.maxDaysAhead} phone={info.phone} />
+        <ReservationForm maxPartySize={maxPartySize} maxDaysAhead={settings.maxDaysAhead} phone={info.phone} />
       </div>
       {info.reservationPolicy && <p className="mt-12 text-sm text-muted">{info.reservationPolicy}</p>}
     </div>

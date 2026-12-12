@@ -3,7 +3,7 @@
  * Se usan en las Server Actions y se prueban con Vitest.
  */
 import { z } from "zod";
-import { reservationStatus } from "@/db/schema";
+import { reservationStatus, tableShape, tableZone } from "@/db/schema";
 import { isIsoDate, toMinutes } from "@/lib/reservations/time";
 
 export type AdminResult = { ok: true } | { ok: false; message: string };
@@ -113,3 +113,16 @@ export const settingsSchema = z
     message: "Las personas por reservación no pueden ser más que el cupo total.",
     path: ["maxPartySize"],
   });
+
+/* ─────────── Mesas ─────────── */
+
+export const tableSchema = z
+  .object({
+    name: z.string().trim().min(1, "Ponle nombre o número a la mesa.").max(40),
+    shape: z.enum(tableShape.enumValues),
+    zone: z.enum(tableZone.enumValues),
+    seats: z.coerce.number().int("Las sillas van en números enteros.").min(1, "Mínimo 1 silla.").max(30, "Máximo 30 sillas."),
+    minSeats: z.coerce.number().int().min(1, "El mínimo de personas es 1."),
+    isActive: z.boolean(),
+  })
+  .refine((t) => t.minSeats <= t.seats, { message: "El mínimo de personas no puede ser mayor que las sillas.", path: ["minSeats"] });

@@ -36,6 +36,13 @@
       "when": 1796777874797,
       "tag": "0004_quita_urls",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797054885857,
+      "tag": "0005_mesas",
+      "breakpoints": true
     }
   ]
 }

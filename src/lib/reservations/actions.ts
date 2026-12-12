@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import * as s from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { computeAvailability, type AvailabilityResult } from "./availability";
+import { computeAvailability, pickTable, type AvailabilityResult } from "./availability";
 import { ACTIVE_STATUSES } from "./labels";
 import { countActiveUpcoming, getAvailabilityContext } from "./queries";
 import { isIsoDate, restaurantNow, toMinutes } from "./time";
@@ -69,18 +69,32 @@ export async function createReservationAction(input: ReservationInput): Promise<
   //    reservan al mismo tiempo.
   const code = generateCode();
   const seatingSeconds = ctx.settings.seatingMinutes * 60;
+  const table = ctx.tables.length > 0 ? pickTable(toMinutes(data.time), data.partySize, ctx.bookings, ctx.tables, ctx.settings) : null;
+  if (ctx.tables.length > 0 && !table) return { ok: false, message: "Ese horario se acaba de llenar. Elige otro.", slotsChanged: true };
+
+  const capacityCheck = table
+    ? // Por mesa: que nadie más tenga ESA mesa en ese rango de tiempo.
+      sql`not exists (
+        select 1 from ${s.reservations}
+        where table_id = ${table.id} and date = ${data.date}::date
+          and status in ('pending', 'confirmed')
+          and abs(extract(epoch from (time - ${data.time}::time))) < ${seatingSeconds}
+      )`
+    : // Por cupo general (todavía no hay mesas registradas).
+      sql`(
+        select coalesce(sum(party_size), 0) from ${s.reservations}
+        where date = ${data.date}::date
+          and status in ('pending', 'confirmed')
+          and abs(extract(epoch from (time - ${data.time}::time))) < ${seatingSeconds}
+      ) + ${data.partySize}::int <= ${ctx.settings.maxCovers}::int`;
+
   const result = await db.execute<{ code: string }>(sql`
     insert into ${s.reservations}
-      (code, user_id, date, time, party_size, status, occasion, special_request, contact_name, contact_phone)
+      (code, user_id, date, time, party_size, table_id, status, occasion, special_request, contact_name, contact_phone)
     select ${code}, ${session.user.id}, ${data.date}::date, ${data.time}::time, ${data.partySize}::smallint,
-           'confirmed'::reservation_status, ${data.occasion ?? null}::reservation_occasion,
+           ${table?.id ?? null}::int, 'confirmed'::reservation_status, ${data.occasion ?? null}::reservation_occasion,
            ${data.specialRequest || null}, ${session.user.name}, ${data.phone}
-    where (
-      select coalesce(sum(party_size), 0) from ${s.reservations}
-      where date = ${data.date}::date
-        and status in ('pending', 'confirmed')
-        and abs(extract(epoch from (time - ${data.time}::time))) < ${seatingSeconds}
-    ) + ${data.partySize}::int <= ${ctx.settings.maxCovers}::int
+    where ${capacityCheck}
     returning code
   `);
   if (result.rows.length === 0) return { ok: false, message: "Ese horario se acaba de llenar. Elige otro.", slotsChanged: true };

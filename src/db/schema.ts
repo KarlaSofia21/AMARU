@@ -112,6 +112,27 @@ export const galleryImages = pgTable("gallery_images", {
   ...timestamps,
 });
 
+/* ───────────────────────── Mesas ───────────────────────── */
+
+export const tableShape = pgEnum("table_shape", ["round", "square", "rectangular", "high_top", "booth", "bar"]);
+export const tableZone = pgEnum("table_zone", ["salon", "terraza", "barra", "privado"]);
+
+/**
+ * Mesas del restaurante. El motor de reservaciones asigna a cada grupo la
+ * mesa libre más chica donde quepa (seats ≥ personas ≥ minSeats).
+ */
+export const restaurantTables = pgTable("restaurant_tables", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 40 }).notNull().unique(), // "Mesa 5", "Booth 2"
+  shape: tableShape("shape").notNull().default("round"),
+  zone: tableZone("zone").notNull().default("salon"),
+  seats: smallint("seats").notNull(), // sillas
+  minSeats: smallint("min_seats").notNull().default(1), // p. ej. no sentar a 1 persona en una mesa de 8
+  isActive: boolean("is_active").notNull().default(true), // false = mantenimiento / no se reserva
+  sortOrder: smallint("sort_order").notNull().default(0),
+  ...timestamps,
+});
+
 /* ───────────────────────── Reservaciones ───────────────────────── */
 
 /**
@@ -158,6 +179,8 @@ export const reservations = pgTable(
     date: date("date").notNull(), // fecha local de Monterrey (YYYY-MM-DD)
     time: time("time").notNull(), // hora local de llegada
     partySize: smallint("party_size").notNull(),
+    // Mesa asignada (null = reservación anterior al sistema de mesas o mesa borrada)
+    tableId: integer("table_id").references(() => restaurantTables.id, { onDelete: "set null" }),
     status: reservationStatus("status").notNull().default("confirmed"),
     occasion: reservationOccasion("occasion"),
     specialRequest: varchar("special_request", { length: 500 }),
@@ -184,6 +207,9 @@ export type OpeningHour = typeof openingHours.$inferSelect;
 export type Highlight = typeof highlights.$inferSelect;
 export type GalleryImage = typeof galleryImages.$inferSelect;
 export type ReservationSettings = typeof reservationSettings.$inferSelect;
+export type RestaurantTable = typeof restaurantTables.$inferSelect;
+export type TableShape = (typeof tableShape.enumValues)[number];
+export type TableZone = (typeof tableZone.enumValues)[number];
 export type Reservation = typeof reservations.$inferSelect;
 export type ReservationStatus = (typeof reservationStatus.enumValues)[number];
 export type ReservationOccasion = (typeof reservationOccasion.enumValues)[number];

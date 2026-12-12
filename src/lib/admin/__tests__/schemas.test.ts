@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { menuItemSchema, openMinutes, settingsSchema, slugify, weekSchema } from "../schemas";
+import { menuItemSchema, openMinutes, settingsSchema, slugify, tableSchema, weekSchema } from "../schemas";
 
 const week = (over: Partial<Record<string, unknown>> = {}) =>
   [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dayOfWeek: d, isClosed: false, opensAt: "17:00", closesAt: "01:00", note: "", ...over }));
@@ -62,5 +62,19 @@ describe("settingsSchema", () => {
   });
   it("no permite más personas por mesa que el cupo", () => {
     expect(settingsSchema.safeParse({ ...ok, maxCovers: "8" }).success).toBe(false);
+  });
+});
+
+describe("tableSchema", () => {
+  const ok = { name: "Mesa 1", shape: "round", zone: "salon", seats: "4", minSeats: "2", isActive: true };
+  it("acepta una mesa redonda de 4", () => {
+    expect(tableSchema.parse(ok)).toMatchObject({ seats: 4, minSeats: 2 });
+  });
+  it("el mínimo no puede ser mayor que las sillas", () => {
+    expect(tableSchema.safeParse({ ...ok, minSeats: "6" }).success).toBe(false);
+  });
+  it("rechaza 0 sillas o formas desconocidas", () => {
+    expect(tableSchema.safeParse({ ...ok, seats: "0" }).success).toBe(false);
+    expect(tableSchema.safeParse({ ...ok, shape: "hexagonal" }).success).toBe(false);
   });
 });

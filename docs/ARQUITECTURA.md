@@ -109,10 +109,12 @@ Todo en `/admin` exige rol `admin` (`requireAdmin()` en las páginas, `getAdminS
 | `/admin/reservaciones` | Agenda por fecha (`?fecha=YYYY-MM-DD`), próximos 14 días, cambiar estado (confirmar, llegó, no asistió, cancelar) | `reservation-actions.ts`, `reservation-status.tsx` |
 | `/admin/menu` | Categorías y platillos: crear, editar, ordenar, borrar; precio vacío = "precio en sitio" | `menu-actions.ts`, `menu-admin.tsx` |
 | `/admin/horarios` | Horario semanal, fechas bloqueadas y reglas de reservación | `schedule-actions.ts`, `schedule-admin.tsx` |
+| `/admin/mesas` | Mesas por zona: tipo (redonda, cuadrada, rectangular, periquera, booth, barra), sillas, mínimo de personas, activa; distribución sugerida | `table-actions.ts`, `tables-admin.tsx`, `table-icon.tsx`, `src/lib/tables.ts` |
 | `/admin/imagenes` | Fotos (fase 3) | `image-actions.ts` |
 
 - Validaciones puras en `src/lib/admin/schemas.ts` (zod), probadas en `src/lib/admin/__tests__/schemas.test.ts`.
 - Después de guardar, las acciones llaman `updateTag("menu" | "hours" | "reservation-settings")` y el sitio público se actualiza al momento.
+- **Reservas por mesa:** si hay mesas activas, `pickTable()` (en `availability.ts`) asigna la mesa libre más chica con `seats ≥ personas ≥ minSeats` durante `seatingMinutes`; el INSERT vuelve a comprobar en SQL que nadie tenga esa mesa en ese rango. Sin mesas, se usa el cupo general `maxCovers`. En la agenda se puede cambiar la mesa (valida sillas y choques). Migración `0005_mesas`.
 - Bloquear una fecha no cancela las reservaciones que ya existían ese día: se revisan en la agenda.
 
 ## 4. Caché y actualización
